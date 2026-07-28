@@ -20,7 +20,13 @@ struct ContentView: View {
     @State private var pendingCameraFolder: SurveyFolder?
     @State private var exportedArchive: ExportedArchive?
 
-    init(model: PhotoFenceModel = PhotoFenceModel()) {
+    @MainActor
+    init() {
+        _model = State(initialValue: PhotoFenceModel())
+    }
+
+    @MainActor
+    init(model: PhotoFenceModel) {
         _model = State(initialValue: model)
     }
 
