@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		B611A20E30120524001310AA /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = B611A20D30120524001310AA /* ZIPFoundation */; };
+		B611A20F30120524001310AA /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = B611A20D30120524001310AA /* ZIPFoundation */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -51,6 +52,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B611A20F30120524001310AA /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -119,6 +121,7 @@
 			);
 			name = PhotoFenceTests;
 			packageProductDependencies = (
+				B611A20D30120524001310AA /* ZIPFoundation */,
 			);
 			productName = PhotoFenceTests;
 			productReference = B611A20130120524001310AA /* PhotoFenceTests.xctest */;
