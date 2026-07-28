@@ -83,8 +83,10 @@ nonisolated struct LibrarySnapshot: Equatable, Sendable {
     }
 }
 
-nonisolated struct ExportedArchive: Equatable, Sendable {
+nonisolated struct ExportedArchive: Equatable, Identifiable, Sendable {
     let url: URL
     let photoCount: Int
     let byteCount: Int64
+
+    var id: URL { url }
 }
