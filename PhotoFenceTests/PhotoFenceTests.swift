@@ -55,4 +55,32 @@ struct PhotoFenceTests {
 
         #expect(fileName == "BLUE_20260723_S01_03.jpg")
     }
+
+    @Test("기기 달력과 무관하게 Gregorian 촬영일자를 사용한다")
+    func usesGregorianCaptureDate() throws {
+        var gregorianCalendar = Calendar(identifier: .gregorian)
+        gregorianCalendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        let capturedAt = try #require(
+            gregorianCalendar.date(
+                from: DateComponents(year: 2026, month: 7, day: 23, hour: 9)
+            )
+        )
+        let folder = SurveyFolder(
+            displayName: "블루베리",
+            lineIdentifier: "BLUE",
+            specimenNumber: "S01",
+            createdAt: capturedAt
+        )
+        var buddhistCalendar = Calendar(identifier: .buddhist)
+        buddhistCalendar.timeZone = gregorianCalendar.timeZone
+
+        let fileName = try CaptureFileNameGenerator.fileName(
+            folder: folder,
+            capturedAt: capturedAt,
+            sequence: 1,
+            calendar: buddhistCalendar
+        )
+
+        #expect(fileName == "BLUE_20260723_S01_01.jpg")
+    }
 }

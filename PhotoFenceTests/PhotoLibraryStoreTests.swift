@@ -103,6 +103,35 @@ struct PhotoLibraryStoreTests {
         }
     }
 
+    @Test("초 미만 시각으로 준비한 실촬영 JPEG를 저장한다")
+    func storesCapturePreparedAtFractionalSecond() async throws {
+        let fixture = try StoreFixture()
+        defer { fixture.remove() }
+        let capturedAt = Date(timeIntervalSince1970: 1_753_672_800.987_654)
+
+        let folder = try await fixture.store.createFolder(
+            from: FolderDraft(
+                displayName: "블루베리",
+                lineIdentifier: "BLUE",
+                specimenNumber: "S01"
+            ),
+            now: capturedAt
+        )
+        let intent = try await fixture.store.prepareCapture(
+            in: folder.id,
+            capturedAt: capturedAt,
+            timeZone: fixture.timeZone
+        )
+
+        let record = try await fixture.store.commitPhoto(
+            makeJPEG(width: 32, height: 24),
+            for: intent
+        )
+
+        #expect(record.capturedAt == capturedAt)
+        #expect(record.fileName == intent.fileName)
+    }
+
     @Test("원본 JPEG와 manifest를 저장하고 Windows ZIP으로 무결하게 반출한다")
     func storesAndExportsJPEG() async throws {
         let fixture = try StoreFixture()
@@ -202,7 +231,7 @@ struct PhotoLibraryStoreTests {
         try await fixture.store.cancelCapture(nextIntent)
     }
 
-    @Test("손상된 partial 촬영은 다음 실행에서 정리하고 라이브러리를 연다")
+    @Test("불완전한 JPEG partial은 다음 실행에서 정리하고 라이브러리를 연다")
     func removesInvalidPartialDuringRecovery() async throws {
         let fixture = try StoreFixture()
         defer { fixture.remove() }
@@ -223,7 +252,8 @@ struct PhotoLibraryStoreTests {
             .appending(path: "Folders", directoryHint: .isDirectory)
             .appending(path: folder.id.uuidString, directoryHint: .isDirectory)
             .appending(path: ".\(intent.id.uuidString).partial")
-        try Data("not-a-jpeg".utf8).write(to: partialURL)
+        let jpeg = try makeJPEG(width: 48, height: 32)
+        try Data(jpeg.dropLast(2)).write(to: partialURL)
 
         let reloadedStore = PhotoLibraryStore(
             locations: fixture.locations,

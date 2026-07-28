@@ -49,10 +49,12 @@ actor PhotoLibraryStore {
     ) {
         self.locations = locations
         self.fileManager = fileManager
-        self.calendar = calendar
+        var gregorianCalendar = Calendar(identifier: .gregorian)
+        gregorianCalendar.timeZone = calendar.timeZone
+        self.calendar = gregorianCalendar
     }
 
-    static func live() throws -> PhotoLibraryStore {
+    nonisolated static func live() throws -> PhotoLibraryStore {
         try PhotoLibraryStore(locations: .live())
     }
 
@@ -159,7 +161,7 @@ actor PhotoLibraryStore {
         guard
             let pendingData = try? Data(contentsOf: pendingURL(for: intent.id)),
             let pendingIntent = try? decode(CaptureIntent.self, from: pendingData),
-            pendingIntent == intent
+            pendingIntent.matchesPersistedIdentity(of: intent)
         else {
             throw PhotoFenceError.captureNotPrepared
         }
@@ -173,7 +175,7 @@ actor PhotoLibraryStore {
         try createFolderDirectories(for: intent.folderID)
         let stagingURL = partialPhotoURL(for: intent)
         do {
-            try data.write(to: stagingURL, options: .withoutOverwriting)
+            try data.write(to: stagingURL, options: .atomic)
             guard !fileManager.fileExists(atPath: finalURL.path) else {
                 throw PhotoFenceError.fileAlreadyExists
             }
@@ -678,7 +680,10 @@ actor PhotoLibraryStore {
 
     private func jpegProperties(from data: Data) throws -> JPEGProperties {
         guard
+            data.starts(with: [0xFF, 0xD8]),
+            data.suffix(2).elementsEqual([0xFF, 0xD9]),
             let source = CGImageSourceCreateWithData(data as CFData, nil),
+            CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete,
             let type = CGImageSourceGetType(source),
             UTType(type as String)?.conforms(to: .jpeg) == true,
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
@@ -882,5 +887,20 @@ actor PhotoLibraryStore {
 private nonisolated extension Digest {
     var hexString: String {
         map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+private nonisolated extension CaptureIntent {
+    func matchesPersistedIdentity(of other: CaptureIntent) -> Bool {
+        id == other.id
+            && folderID == other.folderID
+            && folderSnapshot.id == other.folderSnapshot.id
+            && folderSnapshot.displayName == other.folderSnapshot.displayName
+            && folderSnapshot.lineIdentifier == other.folderSnapshot.lineIdentifier
+            && folderSnapshot.specimenNumber == other.folderSnapshot.specimenNumber
+            && fileName == other.fileName
+            && abs(capturedAt.timeIntervalSince(other.capturedAt)) < 1
+            && timeZoneIdentifier == other.timeZoneIdentifier
+            && sequence == other.sequence
     }
 }

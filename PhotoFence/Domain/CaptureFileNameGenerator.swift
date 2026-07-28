@@ -24,7 +24,12 @@ nonisolated enum CaptureFileNameGenerator {
             throw PhotoFenceError.invalidSpecimenNumber
         }
 
-        let components = calendar.dateComponents([.year, .month, .day], from: capturedAt)
+        var gregorianCalendar = Calendar(identifier: .gregorian)
+        gregorianCalendar.timeZone = calendar.timeZone
+        let components = gregorianCalendar.dateComponents(
+            [.year, .month, .day],
+            from: capturedAt
+        )
         guard
             let year = components.year,
             let month = components.month,
