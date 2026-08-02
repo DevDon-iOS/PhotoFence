@@ -54,6 +54,17 @@ struct CaptureCameraView: View {
 
             VStack(spacing: 0) {
                 topBar
+                if let focusErrorMessage = camera.focusErrorMessage {
+                    Text(focusErrorMessage)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(.black.opacity(0.62))
+                        .clipShape(Capsule())
+                        .transition(.opacity)
+                        .accessibilityAddTraits(.isStaticText)
+                }
                 Spacer(minLength: 20)
                 if camera.state == .running {
                     captureControls

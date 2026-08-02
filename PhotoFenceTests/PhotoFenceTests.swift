@@ -83,4 +83,16 @@ struct PhotoFenceTests {
 
         #expect(fileName == "BLUE_20260723_S01_01.jpg")
     }
+
+    @Test(
+        "카메라 초점 좌표를 장치 관심 지점 범위로 제한한다",
+        arguments: [
+            (CGPoint(x: -0.2, y: 0.5), CGPoint(x: 0, y: 0.5)),
+            (CGPoint(x: 0.25, y: 0.75), CGPoint(x: 0.25, y: 0.75)),
+            (CGPoint(x: 1.4, y: 1.2), CGPoint(x: 1, y: 1)),
+        ]
+    )
+    func clampsCameraFocusPoint(input: CGPoint, expected: CGPoint) {
+        #expect(CameraCaptureService.normalizedFocusPoint(input) == expected)
+    }
 }

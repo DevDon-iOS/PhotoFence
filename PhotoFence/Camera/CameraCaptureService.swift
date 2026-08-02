@@ -133,35 +133,41 @@ actor CameraCaptureService {
     }
 
     func focus(at devicePoint: CGPoint) throws {
-        guard let device = videoInput?.device else {
+        guard captureSession.isRunning, let device = videoInput?.device else {
             throw CameraCaptureError.notPrepared
         }
 
-        let point = CGPoint(
-            x: min(max(devicePoint.x, 0), 1),
-            y: min(max(devicePoint.y, 0), 1)
-        )
+        let point = Self.normalizedFocusPoint(devicePoint)
+        let focusMode = preferredFocusMode(for: device)
+        let exposureMode = preferredExposureMode(for: device)
+        let canSetFocusPoint = device.isFocusPointOfInterestSupported && focusMode != nil
+        let canSetExposurePoint = device.isExposurePointOfInterestSupported && exposureMode != nil
+
+        guard canSetFocusPoint || canSetExposurePoint else { return }
 
         do {
             try device.lockForConfiguration()
             defer { device.unlockForConfiguration() }
 
-            if device.isFocusPointOfInterestSupported {
+            if canSetFocusPoint, let focusMode {
                 device.focusPointOfInterest = point
-                if device.isFocusModeSupported(.autoFocus) {
-                    device.focusMode = .autoFocus
-                }
+                device.focusMode = focusMode
             }
 
-            if device.isExposurePointOfInterestSupported {
+            if canSetExposurePoint, let exposureMode {
                 device.exposurePointOfInterest = point
-                if device.isExposureModeSupported(.autoExpose) {
-                    device.exposureMode = .autoExpose
-                }
+                device.exposureMode = exposureMode
             }
         } catch {
             throw CameraCaptureError.captureFailed(error.localizedDescription)
         }
+    }
+
+    nonisolated static func normalizedFocusPoint(_ point: CGPoint) -> CGPoint {
+        CGPoint(
+            x: min(max(point.x, 0), 1),
+            y: min(max(point.y, 0), 1)
+        )
     }
 
     func setVideoRotationAngle(_ angle: CGFloat) {
@@ -191,6 +197,30 @@ actor CameraCaptureService {
         let minimum = max(device.minAvailableVideoZoomFactor, 1)
         let maximum = max(min(device.maxAvailableVideoZoomFactor, 10), minimum)
         return minimum...maximum
+    }
+
+    private func preferredFocusMode(
+        for device: AVCaptureDevice
+    ) -> AVCaptureDevice.FocusMode? {
+        if device.isFocusModeSupported(.continuousAutoFocus) {
+            return .continuousAutoFocus
+        }
+        if device.isFocusModeSupported(.autoFocus) {
+            return .autoFocus
+        }
+        return nil
+    }
+
+    private func preferredExposureMode(
+        for device: AVCaptureDevice
+    ) -> AVCaptureDevice.ExposureMode? {
+        if device.isExposureModeSupported(.continuousAutoExposure) {
+            return .continuousAutoExposure
+        }
+        if device.isExposureModeSupported(.autoExpose) {
+            return .autoExpose
+        }
+        return nil
     }
 
     private static func preferredBackCamera() -> AVCaptureDevice? {
